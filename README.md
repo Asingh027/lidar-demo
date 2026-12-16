@@ -1,5 +1,19 @@
 # LiDAR + camera demo
 
-Static 3D viewer of KITTI drives processed by an offline LiDAR/camera obstacle pipeline (ground removal, DBSCAN boxes, YOLO with LiDAR distances). Served at https://neetium.com/lidar-demo/.
+Static 3D viewer of drives processed by an offline LiDAR/camera obstacle pipeline (RANSAC ground removal, DBSCAN
+boxes, YOLO detections with LiDAR distances, cost grid). Served at https://neetium.com/lidar-demo/.
 
-Data: KITTI raw (Geiger et al., 2013), CC BY-NC-SA 3.0, https://www.cvlibs.net/datasets/kitti/
+Clips: KITTI drives 0005 and 0091 (city road), CitrusFarm 06_14B (citrus orchard rows, VLP-16 on a Jackal robot),
+FieldSAFE (grass field with people, HDL-32E on a tractor).
+
+## Data credits and licences
+
+The files under `data/` are derived from these datasets (downsampled point clouds, re-encoded camera frames,
+pipeline outputs) and are shared under the same licences:
+
+- KITTI raw: A. Geiger, P. Lenz, C. Stiller, R. Urtasun, "Vision meets Robotics: The KITTI Dataset", IJRR 2013.
+  CC BY-NC-SA 3.0. https://www.cvlibs.net/datasets/kitti/
+- CitrusFarm: H. Teng, Y. Wang, X. Song, K. Karydis, "Multimodal Dataset for Localization, Mapping and Crop
+  Monitoring in Citrus Tree Farms", ISVC 2023. CC BY-SA 4.0. https://ucr-robotics.github.io/Citrus-Farm-Dataset/
+- FieldSAFE: M. F. Kragh et al., "FieldSAFE: Dataset for Obstacle Detection in Agriculture", Sensors 17(11), 2579,
+  2017. CC BY-NC-SA 4.0. https://vision.eng.au.dk/fieldsafe/

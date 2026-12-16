@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>KITTI LiDAR + camera viewer</title>
+<title>LiDAR + camera viewer: road and farm data</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +20,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>KITTI LiDAR + camera viewer</h1>
+  <h1>LiDAR + camera viewer: road and farm data</h1>
   <p class="sub" id="subtitle">Velodyne HDL-64E point cloud and the front colour camera, with ground removal, obstacle boxes and YOLO distances.</p>
 </header>
 
@@ -46,7 +46,7 @@
 
   <figure class="cam" id="cam">
     <div class="cam-wrap" id="cam-wrap"><canvas id="overlay" aria-label="Camera image with projected LiDAR points and detections" role="img"></canvas></div>
-    <figcaption>Camera 02 (left colour). Dots are LiDAR points projected with the KITTI calibration, coloured by depth from <span class="ramp" aria-hidden="true"></span> near to far. Boxes are YOLO detections; the distance is the median LiDAR range of the points inside.</figcaption>
+    <figcaption>Front camera. Dots are LiDAR points projected with each dataset's camera calibration, coloured by depth from <span class="ramp" aria-hidden="true"></span> near to far. Boxes are YOLO detections; the distance is the median LiDAR range of the points inside.</figcaption>
   </figure>
 
   <div class="ctl ctl-main" role="group" aria-label="Playback">
@@ -103,7 +103,7 @@
     <ul class="dets" id="dets"></ul>
   </aside>
   <p class="foot">Drag to orbit (one finger on touch), scroll or pinch to zoom, right-drag or two fingers to pan. Space plays and pauses; the arrow keys step frames. Chase, Top and Driver follow the car; Free leaves the camera where you put it.</p>
-  <p class="foot">Data: <a href="https://www.cvlibs.net/datasets/kitti/raw_data.php">KITTI raw</a> (Geiger et al., 2013), CC BY-NC-SA 3.0. The pipeline runs offline in Python (Open3D RANSAC + DBSCAN, YOLOv8n on GPU) and was exported frame by frame for this page; nothing is computed live in your browser. <a href="https://neetium.com">neetium.com</a></p>
+  <p class="foot">Data: <a href="https://www.cvlibs.net/datasets/kitti/raw_data.php">KITTI raw</a> (Geiger et al., 2013, CC BY-NC-SA 3.0); <a href="https://ucr-robotics.github.io/Citrus-Farm-Dataset/">CitrusFarm</a> (Teng et al., ISVC 2023, CC BY-SA 4.0); <a href="https://vision.eng.au.dk/fieldsafe/">FieldSAFE</a> (Kragh et al., Sensors 2017, CC BY-NC-SA 4.0). Point clouds are downsampled and camera frames re-encoded; derived data is shared under the same licences. The pipeline runs offline in Python (Open3D RANSAC + DBSCAN, YOLOv8n on GPU) and was exported frame by frame for this page; nothing is computed live in your browser. <a href="https://neetium.com">neetium.com</a></p>
 </main>
 
 <script type="module" src="app.js"></script>

@@ -587,8 +587,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     if (hasWorld(clip)) {
       const r = rt[ci], p = r.poses[state.fi], p0 = r.poses[0];
       const dist = new THREE.Vector3().setFromMatrixPosition(p).distanceTo(new THREE.Vector3().setFromMatrixPosition(p0));
-      poseTxt = `Pose: OXTS GPS/IMU refined by point-to-plane ICP (${f.pose_src || 'n/a'} this frame). ${dist.toFixed(1)} m from the clip start.`;
-      if (icp && icp.steps) poseTxt += ` ICP correction to OXTS per step: median ${icp.corr_cm_median} cm / ${icp.corr_deg_median}°, ${icp.accepted} of ${icp.steps} accepted.`;
+      if (clip.pose_source) {
+        poseTxt = `Pose: ${clip.pose_source}. ${dist.toFixed(1)} m from the clip start.`;
+        if (icp && icp.end_offset_vs_oxts_m != null) poseTxt += ` The ICP-only chain drifted ${icp.end_offset_vs_oxts_m} m / ${icp.end_offset_vs_oxts_deg}° from GPS over ${icp.path_m} m.`;
+      } else {
+        poseTxt = `Pose: OXTS GPS/IMU refined by point-to-plane ICP (${f.pose_src || 'n/a'} this frame). ${dist.toFixed(1)} m from the clip start.`;
+        if (icp && icp.steps) poseTxt += ` ICP correction to OXTS per step: median ${icp.corr_cm_median} cm / ${icp.corr_deg_median}°, ${icp.accepted} of ${icp.steps} accepted.`;
+      }
+      if (clip.ego_size === null) ego.visible = false;
+      else { const es = clip.ego_size || [4.6, 1.8, 1.5]; ego.visible = true; ego.scale.set(es[0] / 4.6, es[1] / 1.8, es[2] / 1.5); ego.position.set(clip.ego_size ? 0 : -0.3, 0, GROUND_Z + es[2] / 2); }
       if (f.ms && f.ms.icp != null) poseTxt += ` ICP ${f.ms.icp.toFixed(0)} ms (export only).`;
       poseTxt += ` Map: ${nf.format(Math.min(f.mo | 0, r.mapHi))} points revealed${r.mapStride > 1 ? ` (every ${r.mapStride}th shown on this device)` : ''}.`;
     }
@@ -789,7 +796,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     updateMapRange();
     drawOverlay();
     updateStats(f, ci);
-    $('subtitle').textContent = `${clip.label || clip.drive}: KITTI frame ${f.i}, ${clip.fps ? clip.fps + ' Hz at 1x' : ''}. ${state.space === 'world' ? 'World frame: scans stitched along the trajectory.' : 'Sensor frame.'}`;
+    $('subtitle').textContent = `${clip.label || clip.drive}: frame ${f.i}, ${clip.fps ? clip.fps + ' Hz at 1x' : ''}. ${state.space === 'world' ? 'World frame: scans stitched along the trajectory.' : 'Sensor frame.'}`;
   }
 
   // ---------- layout ----------
