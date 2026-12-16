@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KITTI LiDAR + camera viewer</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <h1>KITTI LiDAR + camera viewer</h1>
+  <p class="sub" id="subtitle">Velodyne HDL-64E point cloud and the front colour camera, with ground removal, obstacle boxes and YOLO distances.</p>
+</header>
+
+<main class="app" id="app">
+  <section class="stage" aria-label="3D view">
+    <div id="view3d" class="view3d">
+      <div id="labels" class="labels" aria-hidden="true"></div>
+      <div class="viewbar" role="group" aria-label="Camera view">
+        <button type="button" class="chip" data-view="chase" aria-pressed="true">Chase</button>
+        <button type="button" class="chip" data-view="top" aria-pressed="false">Top</button>
+        <button type="button" class="chip" data-view="driver" aria-pressed="false">Driver</button>
+        <button type="button" class="chip" data-view="free" aria-pressed="false">Free</button>
+      </div>
+      <div class="legend" id="legend" aria-hidden="true"></div>
+      <div id="loading" class="loading" role="status">
+        <div class="loading-box">
+          <p id="loading-text">Loading data</p>
+          <div class="bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loading-bar"><span id="loading-fill"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <figure class="cam" id="cam">
+    <div class="cam-wrap" id="cam-wrap"><canvas id="overlay" aria-label="Camera image with projected LiDAR points and detections" role="img"></canvas></div>
+    <figcaption>Camera 02 (left colour). Dots are LiDAR points projected with the KITTI calibration, coloured by depth from <span class="ramp" aria-hidden="true"></span> near to far. Boxes are YOLO detections; the distance is the median LiDAR range of the points inside.</figcaption>
+  </figure>
+
+  <div class="ctl ctl-main" role="group" aria-label="Playback">
+    <button type="button" class="icon" id="btn-prev" aria-label="Previous frame" title="Previous frame (Left arrow)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg>
+    </button>
+    <button type="button" class="icon primary" id="btn-play" aria-label="Play" title="Play / pause (Space)">
+      <svg viewBox="0 0 24 24" aria-hidden="true" id="ico-play"><path d="M7 4v16l13-8z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true" id="ico-pause" style="display:none"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+    </button>
+    <button type="button" class="icon" id="btn-next" aria-label="Next frame" title="Next frame (Right arrow)">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
+    </button>
+    <input type="range" id="slider" min="0" max="0" value="0" step="1" aria-label="Frame">
+    <span class="frame-label" id="frame-label">0 / 0</span>
+    <button type="button" class="icon swap" id="btn-swap" aria-label="Swap 3D view and camera image" title="Swap 3D and camera">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4V9h10V7H7zM17 12v3H7v2h10v3l4-4z"/></svg>
+    </button>
+  </div>
+
+  <div class="ctl ctl-opts">
+    <label class="field">Clip
+      <select id="clip"></select>
+    </label>
+    <label class="field">Speed
+      <select id="speed">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+      </select>
+    </label>
+    <div class="seg" role="radiogroup" aria-label="Coordinate frame">
+      <span class="seg-title">Frame</span>
+      <label title="Scans stitched along the trajectory"><input type="radio" name="space" value="world" checked><span>World</span></label>
+      <label title="Current scan only, car fixed at the origin"><input type="radio" name="space" value="sensor"><span>Sensor</span></label>
+    </div>
+    <div class="seg" role="radiogroup" aria-label="Point colour">
+      <span class="seg-title">Colour</span>
+      <label><input type="radio" name="cmode" value="camera" checked><span>Camera</span></label>
+      <label><input type="radio" name="cmode" value="class"><span>Class</span></label>
+      <label><input type="radio" name="cmode" value="height"><span>Height</span></label>
+    </div>
+    <label class="toggle"><input type="checkbox" id="tg-image" checked><span>Photo in 3D</span></label>
+    <label class="toggle"><input type="checkbox" id="tg-dots" checked><span>LiDAR dots on photo</span></label>
+  </div>
+
+  <aside class="stats">
+    <h2>This frame</h2>
+    <dl class="counts" id="counts"></dl>
+    <p class="pose" id="pose"></p>
+    <h2>Stage timing <span class="muted" id="timing-note"></span></h2>
+    <table class="timing" id="timing"><thead><tr><th scope="col">Stage</th><th scope="col" class="num">ms</th><th scope="col" class="num">clip mean</th><th scope="col" class="barcol"><span class="sr">Share</span></th></tr></thead><tbody></tbody></table>
+    <h2>Detections</h2>
+    <ul class="dets" id="dets"></ul>
+  </aside>
+  <p class="foot">Drag to orbit (one finger on touch), scroll or pinch to zoom, right-drag or two fingers to pan. Space plays and pauses; the arrow keys step frames. Chase, Top and Driver follow the car; Free leaves the camera where you put it.</p>
+  <p class="foot">Data: <a href="https://www.cvlibs.net/datasets/kitti/raw_data.php">KITTI raw</a> (Geiger et al., 2013), CC BY-NC-SA 3.0. The pipeline runs offline in Python (Open3D RANSAC + DBSCAN, YOLOv8n on GPU) and was exported frame by frame for this page; nothing is computed live in your browser. <a href="https://neetium.com">neetium.com</a></p>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
