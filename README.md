@@ -4,7 +4,8 @@ Static 3D viewer of drives processed by an offline LiDAR/camera obstacle pipelin
 boxes, YOLO detections with LiDAR distances, cost grid). Served at https://neetium.com/lidar-demo/.
 
 Clips: KITTI drives 0005 and 0091 (city road), a CARLA Town07 cornfield road (simulated, Burro-like 32-beam LiDAR at 1.1 m), CitrusFarm 06_14B (citrus orchard rows, VLP-16 on a Jackal robot),
-FieldSAFE (grass field with people, HDL-32E on a tractor).
+FieldSAFE (grass field with people, HDL-32E on a tractor), and a CARLA Town07 hill climb with a steep bank exported twice: one flat
+RANSAC ground plane (the climb becomes phantom obstacles) and the hill-following grid ground of the burro_like profile.
 
 ## Data credits and licences
 
