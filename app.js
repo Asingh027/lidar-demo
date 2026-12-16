@@ -94,6 +94,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
   const GROUND_Z = -1.73;
+  const gzOf = (c) => (c && c.ground_z != null ? c.ground_z : GROUND_Z); // per-clip ground height in the sensor frame
   const grid = new THREE.GridHelper(200, 40, 0x2a3140, 0x1b202a);
   grid.rotation.x = Math.PI / 2;
   grid.position.z = GROUND_Z - 0.03;
@@ -199,7 +200,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       M.set(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], 0, 0, 0, 1);
       return M;
     });
-    const trailPts = poses.map((M) => new THREE.Vector3(0, 0, GROUND_Z + 0.05).applyMatrix4(M));
+    const trailPts = poses.map((M) => new THREE.Vector3(0, 0, gzOf(clip) + 0.05).applyMatrix4(M));
     const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(trailPts), new THREE.LineBasicMaterial({ color: C_TRAIL }));
     trail.frustumCulled = false; trail.visible = false; scene.add(trail);
     return { poses, trail, map: null, mapStride: 1, loadedChunks: new Set(), mapHi: 0 };
@@ -594,12 +595,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         poseTxt = `Pose: OXTS GPS/IMU refined by point-to-plane ICP (${f.pose_src || 'n/a'} this frame). ${dist.toFixed(1)} m from the clip start.`;
         if (icp && icp.steps) poseTxt += ` ICP correction to OXTS per step: median ${icp.corr_cm_median} cm / ${icp.corr_deg_median}°, ${icp.accepted} of ${icp.steps} accepted.`;
       }
-      if (clip.ego_size === null) ego.visible = false;
-      else { const es = clip.ego_size || [4.6, 1.8, 1.5]; ego.visible = true; ego.scale.set(es[0] / 4.6, es[1] / 1.8, es[2] / 1.5); ego.position.set(clip.ego_size ? 0 : -0.3, 0, GROUND_Z + es[2] / 2); }
       if (f.ms && f.ms.icp != null) poseTxt += ` ICP ${f.ms.icp.toFixed(0)} ms (export only).`;
       poseTxt += ` Map: ${nf.format(Math.min(f.mo | 0, r.mapHi))} points revealed${r.mapStride > 1 ? ` (every ${r.mapStride}th shown on this device)` : ''}.`;
     }
     $('pose').textContent = poseTxt;
+    const gz = gzOf(clip);
+    rings.position.z = gz - GROUND_Z; for (const L of ringLabels) L.pos.z = gz;
+    if (clip.ego_size === null) ego.visible = false;
+    else { const es = clip.ego_size || [4.6, 1.8, 1.5]; ego.visible = true; ego.scale.set(es[0] / 4.6, es[1] / 1.8, es[2] / 1.5); ego.position.set(clip.ego_size ? 0 : -0.3, 0, gz + es[2] / 2); }
     const ms = f.ms || {};
     const tot = ms.total || 1;
     const tb = $('timing').tBodies[0]; tb.innerHTML = '';
@@ -672,7 +675,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       smooth.pos.copy(targetPose.pos); smooth.quat.copy(targetPose.quat); smooth.yaw = yawOf(smooth.quat); smooth.init = true;
     }
     const p = new THREE.Vector3().setFromMatrixPosition(M);
-    grid.position.set(Math.round(p.x / 5) * 5, Math.round(p.y / 5) * 5, p.z + GROUND_Z - 0.03);
+    grid.position.set(Math.round(p.x / 5) * 5, Math.round(p.y / 5) * 5, p.z + gzOf(clips[state.ci]) - 0.03);
   }
   function viewTarget(name) {
     smoothMat.compose(smooth.pos, smooth.quat, ONE);
